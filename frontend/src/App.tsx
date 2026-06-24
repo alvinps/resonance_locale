@@ -21,6 +21,8 @@ export default function App() {
   const [online, setOnline] = useState(false);
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
+  const [voices, setVoices] = useState<string[]>([]);
+  const [voice, setVoice] = useState("");
 
   const voiceRef = useRef<VoiceClient | null>(null);
   const playerRef = useRef<AudioPlayer | null>(null);
@@ -56,12 +58,25 @@ export default function App() {
         setOnline(false);
         setStatus("backend unreachable");
       }
+      try {
+        const res = await fetch("/api/voices");
+        const data = await res.json();
+        setVoices(data.voices ?? []);
+        setVoice((prev) => prev || data.default || data.voices?.[0] || "");
+      } catch {
+        /* voices optional (non-Kokoro engine) */
+      }
     })();
   }, []);
 
   const changeModel = (m: string) => {
     setModel(m);
     voiceRef.current?.setModel(m);
+  };
+
+  const changeVoice = (v: string) => {
+    setVoice(v);
+    voiceRef.current?.setVoice(v);
   };
 
   // ---------------- text mode ----------------
@@ -89,7 +104,7 @@ export default function App() {
         finishMessage(assistantId);
         setBusy(false);
         if (speak && full.trim()) {
-          const wav = await fetchTts(full);
+          const wav = await fetchTts(full, voice);
           if (wav) {
             playerRef.current ??= new AudioPlayer(setSpeaking);
             await playerRef.current.resume();
@@ -129,7 +144,7 @@ export default function App() {
       },
       onListeningChange: setListening,
       onSpeakingChange: setSpeaking,
-    }, model);
+    }, model, voice);
 
     voiceRef.current = client;
     setPaused(false);
@@ -186,6 +201,9 @@ export default function App() {
         models={models}
         model={model}
         onModelChange={changeModel}
+        voices={voices}
+        voice={voice}
+        onVoiceChange={changeVoice}
         status={status}
         online={online}
       />

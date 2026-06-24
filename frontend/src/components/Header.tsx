@@ -8,6 +8,9 @@ export function Header({
   models,
   model,
   onModelChange,
+  voices,
+  voice,
+  onVoiceChange,
   status,
   online,
 }: {
@@ -18,6 +21,9 @@ export function Header({
   models: string[];
   model: string;
   onModelChange: (m: string) => void;
+  voices: string[];
+  voice: string;
+  onVoiceChange: (v: string) => void;
   status: string;
   online: boolean;
 }) {
@@ -47,6 +53,21 @@ export function Header({
             </option>
           ))}
         </select>
+
+        {voices.length > 0 && (
+          <select
+            value={voice}
+            onChange={(e) => onVoiceChange(e.target.value)}
+            className="rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500"
+            title="TTS voice"
+          >
+            {voices.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        )}
 
         {mode === "text" && (
           <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-400">

@@ -22,7 +22,7 @@ class MacSayTTS(TTSEngine):
     def audio_format(self) -> AudioFormat:
         return self._format
 
-    def stream(self, text: str) -> Iterator[bytes]:
+    def stream(self, text: str, voice: str | None = None) -> Iterator[bytes]:
         # say -> AIFF on stdout, ffmpeg -> raw PCM16 on stdout.
         say = subprocess.Popen(
             ["say", "-v", self._voice, "-o", "-", "--data-format=LEI16@22050", text],

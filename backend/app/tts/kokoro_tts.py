@@ -44,9 +44,12 @@ class KokoroTTS(TTSEngine):
     def audio_format(self) -> AudioFormat:
         return self._format
 
-    def stream(self, text: str) -> Iterator[bytes]:
+    def stream(self, text: str, voice: str | None = None) -> Iterator[bytes]:
         samples, _sr = self._k.create(
-            text, voice=self._voice, speed=self._speed, lang=self._lang
+            text, voice=voice or self._voice, speed=self._speed, lang=self._lang
         )
         pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype("<i2")
         yield pcm.tobytes()
+
+    def list_voices(self) -> list[str]:
+        return sorted(self._k.get_voices())

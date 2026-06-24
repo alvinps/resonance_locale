@@ -29,10 +29,10 @@ class TTSEngine(ABC):
     def audio_format(self) -> AudioFormat: ...
 
     @abstractmethod
-    def stream(self, text: str) -> Iterator[bytes]:
-        """Yield raw PCM16 audio chunks for ``text``."""
+    def stream(self, text: str, voice: str | None = None) -> Iterator[bytes]:
+        """Yield raw PCM16 audio chunks for ``text`` (optionally in ``voice``)."""
 
-    def synthesize_wav(self, text: str) -> bytes:
+    def synthesize_wav(self, text: str, voice: str | None = None) -> bytes:
         """Synthesize ``text`` into a complete in-memory WAV file."""
         fmt = self.audio_format
         buf = io.BytesIO()
@@ -40,6 +40,10 @@ class TTSEngine(ABC):
             wf.setnchannels(fmt.channels)
             wf.setsampwidth(fmt.sample_width)
             wf.setframerate(fmt.sample_rate)
-            for chunk in self.stream(text):
+            for chunk in self.stream(text, voice):
                 wf.writeframes(chunk)
         return buf.getvalue()
+
+    def list_voices(self) -> list[str]:
+        """Available voice names (empty if the engine has a single fixed voice)."""
+        return []

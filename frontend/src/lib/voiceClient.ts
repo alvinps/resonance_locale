@@ -34,10 +34,16 @@ export class VoiceClient {
   private player: AudioPlayer;
   private h: VoiceHandlers;
   private model: string | null;
+  private voice: string | null;
 
-  constructor(handlers: VoiceHandlers, model: string | null = null) {
+  constructor(
+    handlers: VoiceHandlers,
+    model: string | null = null,
+    voice: string | null = null,
+  ) {
     this.h = handlers;
     this.model = model;
+    this.voice = voice;
     this.player = new AudioPlayer(handlers.onSpeakingChange);
   }
 
@@ -45,6 +51,12 @@ export class VoiceClient {
   setModel(model: string): void {
     this.model = model;
     this.send({ type: "config", model });
+  }
+
+  /** Switch the TTS voice mid-session. */
+  setVoice(voice: string): void {
+    this.voice = voice;
+    this.send({ type: "config", voice });
   }
 
   async start(): Promise<void> {
@@ -102,6 +114,7 @@ export class VoiceClient {
             type: "config",
             sample_rate: SAMPLE_RATE,
             model: this.model || undefined,
+            voice: this.voice || undefined,
           }),
         );
         resolve();

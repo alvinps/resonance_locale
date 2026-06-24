@@ -26,6 +26,7 @@ class PiperTTS(TTSEngine):
     def audio_format(self) -> AudioFormat:
         return self._format
 
-    def stream(self, text: str) -> Iterator[bytes]:
+    def stream(self, text: str, voice: str | None = None) -> Iterator[bytes]:
+        # Piper has one voice per loaded model; the override is ignored.
         for chunk in self._voice.synthesize(text):
             yield chunk.audio_int16_bytes

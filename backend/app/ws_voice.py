@@ -48,6 +48,7 @@ class VoiceSession:
         ]
         self.audio_buf = bytearray()
         self.sample_rate = 16000
+        self.voice: str | None = None
         self.current_task: asyncio.Task | None = None
 
     async def run(self) -> None:
@@ -76,6 +77,8 @@ class VoiceSession:
             self.sample_rate = int(data.get("sample_rate", self.sample_rate))
             if model := data.get("model"):
                 self.llm = LLMClient(model=model)
+            if voice := data.get("voice"):
+                self.voice = voice
         elif kind == "barge_in":
             await self._cancel_current()
         elif kind == "end_utterance":
@@ -131,7 +134,7 @@ class VoiceSession:
             await self._send({"type": "error", "message": str(exc)})
 
     async def _speak(self, sentence: str, seq: int) -> None:
-        wav = await asyncio.to_thread(get_tts().synthesize_wav, sentence)
+        wav = await asyncio.to_thread(get_tts().synthesize_wav, sentence, self.voice)
         await self._send(
             {
                 "type": "audio",
