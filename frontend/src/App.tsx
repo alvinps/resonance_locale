@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Header } from "./components/Header";
 import { MessageList } from "./components/MessageList";
 import { Composer } from "./components/Composer";
@@ -43,21 +43,28 @@ export default function App() {
       prev.map((m) => (m.id === id ? { ...m, streaming: false } : m)),
     );
 
-  // ---------------- startup: models + health ----------------
+  // ---------------- models + health (refreshable) ----------------
+  // LM Studio loads/unloads models at runtime, so allow re-pulling the list
+  // without a page reload. Keeps the current selection if it's still present.
+  const loadModels = useCallback(async () => {
+    try {
+      const res = await fetch("/api/models");
+      const data = await res.json();
+      const list: string[] = data.models ?? [];
+      setModels(list);
+      setModel((prev) => (prev && list.includes(prev) ? prev : data.default || list[0] || ""));
+      const ok = !data.error;
+      setOnline(ok);
+      setStatus(ok ? `${data.provider ?? "llm"} connected` : "LLM unreachable — is your model server running?");
+    } catch {
+      setOnline(false);
+      setStatus("backend unreachable");
+    }
+  }, []);
+
   useEffect(() => {
+    loadModels();
     (async () => {
-      try {
-        const res = await fetch("/api/models");
-        const data = await res.json();
-        setModels(data.models ?? []);
-        setModel((prev) => prev || data.default || data.models?.[0] || "");
-        const ok = !data.error;
-        setOnline(ok);
-        setStatus(ok ? "text mode" : "LLM unreachable — is Ollama running?");
-      } catch {
-        setOnline(false);
-        setStatus("backend unreachable");
-      }
       try {
         const res = await fetch("/api/voices");
         const data = await res.json();
@@ -67,7 +74,7 @@ export default function App() {
         /* voices optional (non-Kokoro engine) */
       }
     })();
-  }, []);
+  }, [loadModels]);
 
   const changeModel = (m: string) => {
     setModel(m);
@@ -188,7 +195,6 @@ export default function App() {
   const changeMode = (m: Mode) => {
     if (m === mode) return;
     setMode(m);
-    setStatus(m === "text" ? "text mode" : "voice mode");
   };
 
   return (
@@ -202,6 +208,7 @@ export default function App() {
           models={models}
           model={model}
           onModelChange={changeModel}
+          onRefreshModels={loadModels}
           voices={voices}
           voice={voice}
           onVoiceChange={changeVoice}

@@ -8,6 +8,7 @@ export function Header({
   models,
   model,
   onModelChange,
+  onRefreshModels,
   voices,
   voice,
   onVoiceChange,
@@ -21,6 +22,7 @@ export function Header({
   models: string[];
   model: string;
   onModelChange: (m: string) => void;
+  onRefreshModels: () => void;
   voices: string[];
   voice: string;
   onVoiceChange: (v: string) => void;
@@ -54,14 +56,27 @@ export function Header({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Select value={model} onChange={onModelChange} title="LLM model">
-          {models.length === 0 && <option value={model}>{model}</option>}
-          {models.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </Select>
+        <div className="flex items-center gap-1">
+          <Select value={model} onChange={onModelChange} title="LLM model">
+            {models.length === 0 && <option value={model}>{model || "no models"}</option>}
+            {models.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </Select>
+          <button
+            type="button"
+            onClick={onRefreshModels}
+            title="Refresh model list"
+            aria-label="Refresh model list"
+            className="flex h-[26px] w-[26px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400 transition hover:bg-white/10 hover:text-slate-200"
+          >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 12a9 9 0 11-2.64-6.36M21 4v5h-5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
 
         {voices.length > 0 && (
           <Select value={voice} onChange={onVoiceChange} title="TTS voice">
