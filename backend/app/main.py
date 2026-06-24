@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.chat import router as chat_router
 from app.config import settings
 from app.llm import LLMClient
+from app.tts_api import router as tts_router
 
 app = FastAPI(title="Resonance", version="0.1.0")
 
@@ -23,17 +24,24 @@ app.add_middleware(
 )
 
 app.include_router(chat_router)
+app.include_router(tts_router)
 
 
 @app.get("/health")
 async def health() -> dict:
     llm_ok = await LLMClient().health()
+    try:
+        from app.tts import get_tts
+
+        tts_status = type(get_tts()).__name__
+    except Exception as exc:  # noqa: BLE001
+        tts_status = f"error: {exc}"
     return {
         "status": "ok" if llm_ok else "degraded",
         "components": {
             "llm": "ok" if llm_ok else "unreachable",
             "stt": "not_loaded",  # milestone 3
-            "tts": "not_loaded",  # milestone 2
+            "tts": tts_status,
         },
         "llm_model": settings.llm_model,
     }

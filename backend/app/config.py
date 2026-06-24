@@ -27,6 +27,14 @@ class Settings(BaseSettings):
         "Keep replies concise and conversational, suitable for being spoken aloud."
     )
 
+    # --- TTS ---
+    # "piper" (default) or "say" (macOS built-in fallback, zero model download).
+    tts_engine: str = "piper"
+    tts_voice: str = "en_US-amy-medium"
+    # Directory holding <voice>.onnx and <voice>.onnx.json files.
+    tts_models_dir: str = "models/piper"
+    tts_say_voice: str = "Samantha"  # used only when tts_engine == "say"
+
     # --- Server ---
     host: str = "127.0.0.1"
     port: int = 8000
