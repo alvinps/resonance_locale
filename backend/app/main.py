@@ -79,6 +79,8 @@ async def health() -> dict:
             "stt": f"{settings.stt_model} ({'loaded' if _stt_loaded() else 'lazy'})",
             "tts": tts_status,
         },
+        "llm_provider": settings.llm_provider,
+        "llm_base_url": settings.resolved_llm_base_url,
         "llm_model": settings.llm_model,
     }
 
@@ -86,6 +88,12 @@ async def health() -> dict:
 @app.get("/api/models")
 async def models() -> dict:
     try:
-        return {"models": await LLMClient().list_models(), "default": settings.llm_model}
+        available = await LLMClient().list_models()
+        # The configured default may not exist on the active provider (e.g.
+        # after swapping to LM Studio) — fall back to the first model loaded.
+        default = settings.llm_model if settings.llm_model in available else (
+            available[0] if available else settings.llm_model
+        )
+        return {"models": available, "default": default, "provider": settings.llm_provider}
     except Exception as exc:
         return {"models": [], "default": settings.llm_model, "error": str(exc)}

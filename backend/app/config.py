@@ -7,20 +7,37 @@ from __future__ import annotations
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Built-in presets for known OpenAI-compatible local LLM servers. Pick one with
+# LLM_PROVIDER in your .env; or set LLM_PROVIDER=custom and LLM_BASE_URL.
+LLM_PRESETS: dict[str, str] = {
+    "ollama": "http://localhost:11434/v1",
+    "lmstudio": "http://localhost:1234/v1",
+}
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # --- LLM (OpenAI-compatible endpoint) ---
-    # Ollama:   http://localhost:11434/v1
-    # LM Studio: http://localhost:1234/v1
-    llm_base_url: str = "http://localhost:11434/v1"
+    # --- LLM provider (OpenAI-compatible local servers) ---
+    # Swap providers with a single line in .env:  LLM_PROVIDER=lmstudio
+    #   ollama   -> http://localhost:11434/v1
+    #   lmstudio -> http://localhost:1234/v1
+    #   custom   -> set LLM_BASE_URL explicitly
+    llm_provider: str = "ollama"
+    llm_base_url: str = ""  # explicit override; empty => derived from provider
     llm_model: str = "gemma4"
-    llm_api_key: str = "ollama"  # placeholder; local servers ignore it
-    # Keep the model resident between requests so there's no reload stall.
+    llm_api_key: str = "local"  # placeholder; local servers ignore the value
+    # Keep the model resident between requests (Ollama-only hint).
     llm_keep_alive: str = "10m"
     llm_temperature: float = 0.7
     request_timeout_s: float = 120.0
+
+    @property
+    def resolved_llm_base_url(self) -> str:
+        """Effective base URL: explicit override wins, else the provider preset."""
+        if self.llm_base_url:
+            return self.llm_base_url
+        return LLM_PRESETS.get(self.llm_provider, LLM_PRESETS["ollama"])
 
     system_prompt: str = (
         "You are Resonance, a helpful local voice assistant. "

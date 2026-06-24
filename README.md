@@ -59,11 +59,19 @@ The frontend dev server proxies API + WebSocket calls to the backend on
 microphone permission (granted on `localhost` without HTTPS).
 
 ## Configuration
-Environment variables (backend `.env`):
+Copy `backend/.env.example` to `backend/.env` and edit. Swapping your local LLM
+backend is a **single line**:
+
+```bash
+# backend/.env
+LLM_PROVIDER=lmstudio     # ollama (default) | lmstudio | custom
+```
+
 | Var | Default | Purpose |
 |-----|---------|---------|
-| `LLM_BASE_URL` | `http://localhost:11434/v1` | Ollama (use `http://localhost:1234/v1` for LM Studio) |
-| `LLM_MODEL` | `gemma4` | Model name |
+| `LLM_PROVIDER` | `ollama` | `ollama` (:11434) · `lmstudio` (:1234) · `custom` |
+| `LLM_BASE_URL` | _(derived)_ | Explicit URL; only for `LLM_PROVIDER=custom` |
+| `LLM_MODEL` | `gemma4` | Model name (Ollama: `ollama list`; LM Studio: loaded model id) |
 | `STT_MODEL` | `small.en` | Whisper model size |
 | `TTS_ENGINE` | `kokoro` | `kokoro` (natural) · `piper` (faster) · `say` (macOS) |
 | `TTS_KOKORO_VOICE` | `af_heart` | Kokoro voice (e.g. `af_bella`, `am_michael`, `bf_emma`) |

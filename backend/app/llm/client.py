@@ -27,7 +27,7 @@ class LLMClient:
         model: str | None = None,
         api_key: str | None = None,
     ) -> None:
-        self.base_url = (base_url or settings.llm_base_url).rstrip("/")
+        self.base_url = (base_url or settings.resolved_llm_base_url).rstrip("/")
         self.model = model or settings.llm_model
         self.api_key = api_key or settings.llm_api_key
 
@@ -35,14 +35,15 @@ class LLMClient:
         self, messages: list[ChatMessage]
     ) -> AsyncIterator[str]:
         """Yield content deltas from a streaming chat completion."""
-        payload = {
+        payload: dict = {
             "model": self.model,
             "messages": messages,
             "stream": True,
             "temperature": settings.llm_temperature,
-            # Ollama-specific hint; harmless to other OpenAI-compatible servers.
-            "keep_alive": settings.llm_keep_alive,
         }
+        # keep_alive is an Ollama-only field; some servers reject unknown keys.
+        if settings.llm_provider == "ollama":
+            payload["keep_alive"] = settings.llm_keep_alive
         headers = {"Authorization": f"Bearer {self.api_key}"}
 
         async with httpx.AsyncClient(timeout=settings.request_timeout_s) as client:
