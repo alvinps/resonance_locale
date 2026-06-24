@@ -10,6 +10,9 @@ backend/models/
 node_modules/
 frontend/dist/
 frontend/.vite/
+*.tsbuildinfo
+# VAD/ONNX assets are copied from node_modules by postinstall (regenerated)
+frontend/public/vad/
 
 # OS / editor
 .DS_Store

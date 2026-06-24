@@ -37,22 +37,25 @@ Full details, data flow, and API contracts are in [DESIGN.md](DESIGN.md).
 - Node.js 18+ (for the frontend).
 
 ## Getting started
-> These steps are the intended workflow; commands land as each milestone is built (see the plan in DESIGN.md §8).
-
 ```bash
 # 1. Pull the default model (already installed if you have it)
 ollama pull gemma4
 
 # 2. Backend
 cd backend
-uv sync                 # create venv + install deps
+uv sync                                    # create venv + install deps
+./scripts/download_voice.sh                # fetch the Piper voice into models/
 uv run uvicorn app.main:app --reload --port 8000
 
 # 3. Frontend (separate terminal)
 cd frontend
-npm install
-npm run dev             # opens the UI on http://localhost:5173
+npm install              # also copies VAD/ONNX assets into public/ (offline)
+npm run dev              # open the UI at http://localhost:5173
 ```
+
+The frontend dev server proxies API + WebSocket calls to the backend on
+`:8000`, so you only ever open `http://localhost:5173`. Voice mode needs
+microphone permission (granted on `localhost` without HTTPS).
 
 ## Configuration
 Environment variables (backend `.env`):

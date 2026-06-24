@@ -1,0 +1,126 @@
+import { MicVAD } from "@ricky0123/vad-web";
+import type { VoiceServerMsg } from "../types";
+import { AudioPlayer, base64ToArrayBuffer } from "./audioPlayer";
+
+export interface VoiceHandlers {
+  onTranscript: (text: string) => void;
+  onToken: (text: string) => void;
+  onTurnDone: () => void;
+  onError: (message: string) => void;
+  onListeningChange: (listening: boolean) => void; // user speaking
+  onSpeakingChange: (speaking: boolean) => void; // assistant audio playing
+}
+
+const SAMPLE_RATE = 16000; // MicVAD emits 16kHz mono float32
+
+/**
+ * Drives a full hands-free voice turn: browser-side Silero VAD captures and
+ * endpoints speech, raw PCM16 is streamed to /ws/voice, and the server's
+ * transcript/token/audio frames are dispatched. Barge-in: when the user
+ * starts speaking, playback is cut and the in-flight turn is cancelled.
+ */
+export class VoiceClient {
+  private ws?: WebSocket;
+  private vad?: MicVAD;
+  private player: AudioPlayer;
+  private h: VoiceHandlers;
+
+  constructor(handlers: VoiceHandlers) {
+    this.h = handlers;
+    this.player = new AudioPlayer(handlers.onSpeakingChange);
+  }
+
+  async start(): Promise<void> {
+    await this.player.resume();
+    await this.openSocket();
+    this.vad = await MicVAD.new({
+      model: "v5",
+      baseAssetPath: "/vad/",
+      onnxWASMBasePath: "/vad/",
+      onSpeechStart: () => {
+        // Barge-in: stop the assistant and cancel its current turn.
+        this.player.stop();
+        this.send({ type: "barge_in" });
+        this.h.onListeningChange(true);
+      },
+      onSpeechEnd: (audio: Float32Array) => {
+        this.h.onListeningChange(false);
+        this.sendUtterance(audio);
+      },
+    });
+    this.vad.start();
+  }
+
+  stop(): void {
+    this.vad?.pause();
+    this.vad?.destroy?.();
+    this.vad = undefined;
+    this.player.stop();
+    this.ws?.close();
+    this.ws = undefined;
+  }
+
+  private openSocket(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${proto}://${location.host}/ws/voice`);
+      ws.binaryType = "arraybuffer";
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "config", sample_rate: SAMPLE_RATE }));
+        resolve();
+      };
+      ws.onerror = () => reject(new Error("voice socket failed"));
+      ws.onclose = () => this.h.onSpeakingChange(false);
+      ws.onmessage = (ev) => this.onMessage(ev);
+      this.ws = ws;
+    });
+  }
+
+  private onMessage(ev: MessageEvent): void {
+    let msg: VoiceServerMsg;
+    try {
+      msg = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
+    switch (msg.type) {
+      case "transcript":
+        this.h.onTranscript(msg.text);
+        break;
+      case "token":
+        this.h.onToken(msg.text);
+        break;
+      case "audio":
+        void this.player.enqueue(base64ToArrayBuffer(msg.data));
+        break;
+      case "done":
+        this.h.onTurnDone();
+        break;
+      case "error":
+        this.h.onError(msg.message);
+        break;
+    }
+  }
+
+  private sendUtterance(audio: Float32Array): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const pcm = floatToPcm16(audio);
+    this.ws.send(pcm.buffer);
+    this.send({ type: "end_utterance" });
+  }
+
+  private send(obj: unknown): void {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(obj));
+    }
+  }
+}
+
+function floatToPcm16(input: Float32Array): Int16Array {
+  const out = new Int16Array(input.length);
+  for (let i = 0; i < input.length; i++) {
+    const s = Math.max(-1, Math.min(1, input[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  return out;
+}
