@@ -13,14 +13,23 @@ export interface VoiceHandlers {
 
 const SAMPLE_RATE = 16000; // MicVAD emits 16kHz mono float32
 
-// Treat >4s of continuous silence as the end of the user's utterance, so a
-// pause mid-thought doesn't cut them off. The Silero v5 model runs at 512
-// samples/frame (32ms) over 16kHz audio, so 4s ≈ 125 redemption frames.
-const SILENCE_END_MS = 4000;
+// ── VAD tuning ──────────────────────────────────────────────────────────────
+// Silero v5 processes 512-sample frames (32ms @16kHz) → ~31.25 frames/sec.
 const V5_FRAME_SAMPLES = 512;
-const REDEMPTION_FRAMES = Math.round(
-  (SILENCE_END_MS / 1000) * (SAMPLE_RATE / V5_FRAME_SAMPLES),
-);
+const FPS = SAMPLE_RATE / V5_FRAME_SAMPLES;
+const ms = (millis: number) => Math.max(1, Math.round((millis / 1000) * FPS));
+
+// End the utterance after a brief pause — snappy, but long enough to ride over
+// natural gaps between words. (Bump SILENCE_END_MS if it cuts you off early.)
+const SILENCE_END_MS = 700;
+const REDEMPTION_FRAMES = ms(SILENCE_END_MS);
+// Prepend ~300ms before the detected onset so the first word isn't clipped.
+const PRE_SPEECH_PAD_FRAMES = ms(300);
+// Require ~120ms of speech before starting a turn (ignores clicks/coughs).
+const MIN_SPEECH_FRAMES = ms(120);
+// Speech start/stop probability thresholds (0..1). Slightly eager start.
+const POSITIVE_SPEECH_THRESHOLD = 0.45;
+const NEGATIVE_SPEECH_THRESHOLD = 0.35;
 
 /**
  * Drives a full hands-free voice turn: browser-side Silero VAD captures and
@@ -67,7 +76,11 @@ export class VoiceClient {
       baseAssetPath: "/vad/",
       onnxWASMBasePath: "/vad/",
       frameSamples: V5_FRAME_SAMPLES,
-      redemptionFrames: REDEMPTION_FRAMES, // end utterance after ~4s silence
+      redemptionFrames: REDEMPTION_FRAMES,
+      preSpeechPadFrames: PRE_SPEECH_PAD_FRAMES,
+      minSpeechFrames: MIN_SPEECH_FRAMES,
+      positiveSpeechThreshold: POSITIVE_SPEECH_THRESHOLD,
+      negativeSpeechThreshold: NEGATIVE_SPEECH_THRESHOLD,
       onSpeechStart: () => {
         // Barge-in: stop the assistant and cancel its current turn.
         this.player.stop();
