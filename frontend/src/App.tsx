@@ -16,6 +16,7 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("text mode");
 
   const voiceRef = useRef<VoiceClient | null>(null);
@@ -105,6 +106,7 @@ export default function App() {
     });
 
     voiceRef.current = client;
+    setPaused(false);
     setStatus("starting microphone…");
     client
       .start()
@@ -117,8 +119,30 @@ export default function App() {
       setListening(false);
       setSpeaking(false);
       setThinking(false);
+      setPaused(false);
     };
   }, [mode]);
+
+  const toggleListening = () => {
+    const client = voiceRef.current;
+    if (!client) return;
+    if (paused) {
+      client.resumeListening();
+      setPaused(false);
+      setStatus("voice mode — listening");
+    } else {
+      client.pauseListening();
+      setPaused(true);
+      setListening(false);
+      setSpeaking(false);
+      setThinking(false);
+      if (assistantIdRef.current) {
+        finishMessage(assistantIdRef.current);
+        assistantIdRef.current = null;
+      }
+      setStatus("paused");
+    }
+  };
 
   const changeMode = (m: Mode) => {
     if (m === mode) return;
@@ -140,7 +164,13 @@ export default function App() {
 
       {mode === "voice" ? (
         <div className="border-t border-slate-800 py-6">
-          <VoiceOrb listening={listening} speaking={speaking} thinking={thinking} />
+          <VoiceOrb
+            listening={listening}
+            speaking={speaking}
+            thinking={thinking}
+            paused={paused}
+            onClick={toggleListening}
+          />
         </div>
       ) : (
         <Composer disabled={busy} onSend={sendText} />

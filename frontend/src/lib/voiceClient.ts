@@ -13,6 +13,15 @@ export interface VoiceHandlers {
 
 const SAMPLE_RATE = 16000; // MicVAD emits 16kHz mono float32
 
+// Treat >4s of continuous silence as the end of the user's utterance, so a
+// pause mid-thought doesn't cut them off. The Silero v5 model runs at 512
+// samples/frame (32ms) over 16kHz audio, so 4s ≈ 125 redemption frames.
+const SILENCE_END_MS = 4000;
+const V5_FRAME_SAMPLES = 512;
+const REDEMPTION_FRAMES = Math.round(
+  (SILENCE_END_MS / 1000) * (SAMPLE_RATE / V5_FRAME_SAMPLES),
+);
+
 /**
  * Drives a full hands-free voice turn: browser-side Silero VAD captures and
  * endpoints speech, raw PCM16 is streamed to /ws/voice, and the server's
@@ -37,6 +46,8 @@ export class VoiceClient {
       model: "v5",
       baseAssetPath: "/vad/",
       onnxWASMBasePath: "/vad/",
+      frameSamples: V5_FRAME_SAMPLES,
+      redemptionFrames: REDEMPTION_FRAMES, // end utterance after ~4s silence
       onSpeechStart: () => {
         // Barge-in: stop the assistant and cancel its current turn.
         this.player.stop();
@@ -58,6 +69,18 @@ export class VoiceClient {
     this.player.stop();
     this.ws?.close();
     this.ws = undefined;
+  }
+
+  /** Pause the mic and immediately silence the assistant / cancel its turn. */
+  pauseListening(): void {
+    this.vad?.pause();
+    this.player.stop();
+    this.send({ type: "barge_in" });
+  }
+
+  /** Resume capturing speech. */
+  resumeListening(): void {
+    this.vad?.start();
   }
 
   private openSocket(): Promise<void> {
