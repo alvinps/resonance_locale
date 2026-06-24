@@ -23,7 +23,7 @@ A **100% local, private voice + text assistant** for your Mac. Speak or type —
 | Speech-to-Text | faster-whisper `small.en` | mlx-whisper (M4 GPU) |
 | LLM runtime | Ollama (OpenAI-compatible API) | LM Studio (env var) |
 | LLM model | `gemma4` | `qwen2.5:7b` / `llama3.2:3b` |
-| Text-to-Speech | Piper | Kokoro-82M / macOS `say` |
+| Text-to-Speech | Kokoro-82M | Piper / macOS `say` |
 | Voice activity detection | Silero (in browser) | server-side Silero |
 | Backend | FastAPI (WebSocket + SSE) | — |
 | Frontend | React + Vite + Tailwind | — |
@@ -44,7 +44,8 @@ ollama pull gemma4
 # 2. Backend
 cd backend
 uv sync                                    # create venv + install deps
-./scripts/download_voice.sh                # fetch the Piper voice into models/
+./scripts/download_kokoro.sh               # fetch the Kokoro voice (~310MB, default)
+# ./scripts/download_voice.sh              # optional: Piper voice (lighter fallback)
 uv run uvicorn app.main:app --reload --port 8000
 
 # 3. Frontend (separate terminal)
@@ -64,7 +65,8 @@ Environment variables (backend `.env`):
 | `LLM_BASE_URL` | `http://localhost:11434/v1` | Ollama (use `http://localhost:1234/v1` for LM Studio) |
 | `LLM_MODEL` | `gemma4` | Model name |
 | `STT_MODEL` | `small.en` | Whisper model size |
-| `TTS_VOICE` | `en_US-amy-medium` | Piper voice |
+| `TTS_ENGINE` | `kokoro` | `kokoro` (natural) · `piper` (faster) · `say` (macOS) |
+| `TTS_KOKORO_VOICE` | `af_heart` | Kokoro voice (e.g. `af_bella`, `am_michael`, `bf_emma`) |
 
 ## Usage
 - Open the UI → type a message for **text chat**, or hit the **Voice** toggle for hands-free conversation.

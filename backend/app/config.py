@@ -34,11 +34,22 @@ class Settings(BaseSettings):
     stt_beam_size: int = 1  # greedy = lowest latency; raise for accuracy
 
     # --- TTS ---
-    # "piper" (default) or "say" (macOS built-in fallback, zero model download).
-    tts_engine: str = "piper"
+    # "kokoro" (default, most natural), "piper" (faster, lighter), or "say"
+    # (macOS built-in, zero model download). Falls back kokoro -> piper -> say.
+    tts_engine: str = "kokoro"
+
+    # Kokoro-82M (natural voice)
+    tts_kokoro_dir: str = "models/kokoro"
+    tts_kokoro_model: str = "kokoro-v1.0.onnx"
+    tts_kokoro_voices: str = "voices-v1.0.bin"
+    tts_kokoro_voice: str = "af_heart"
+    tts_kokoro_speed: float = 1.0
+    tts_kokoro_lang: str = "en-us"
+
+    # Piper (fallback engine)
     tts_voice: str = "en_US-amy-medium"
-    # Directory holding <voice>.onnx and <voice>.onnx.json files.
-    tts_models_dir: str = "models/piper"
+    tts_models_dir: str = "models/piper"  # holds <voice>.onnx + .onnx.json
+
     tts_say_voice: str = "Samantha"  # used only when tts_engine == "say"
 
     # --- Server ---
