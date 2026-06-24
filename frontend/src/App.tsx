@@ -192,37 +192,39 @@ export default function App() {
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col bg-slate-900 text-slate-100">
-      <Header
-        mode={mode}
-        onModeChange={changeMode}
-        speak={speak}
-        onSpeakChange={setSpeak}
-        models={models}
-        model={model}
-        onModelChange={changeModel}
-        voices={voices}
-        voice={voice}
-        onVoiceChange={changeVoice}
-        status={status}
-        online={online}
-      />
+    <div className="flex h-full items-center justify-center p-0 sm:p-6">
+      <div className="flex h-full w-full max-w-3xl flex-col overflow-hidden border border-white/10 bg-slate-950/40 shadow-2xl shadow-black/40 backdrop-blur-xl sm:h-[min(92vh,900px)] sm:rounded-3xl">
+        <Header
+          mode={mode}
+          onModeChange={changeMode}
+          speak={speak}
+          onSpeakChange={setSpeak}
+          models={models}
+          model={model}
+          onModelChange={changeModel}
+          voices={voices}
+          voice={voice}
+          onVoiceChange={changeVoice}
+          status={status}
+          online={online}
+        />
 
-      <MessageList messages={messages} />
+        <MessageList messages={messages} />
 
-      {mode === "voice" ? (
-        <div className="border-t border-slate-800 py-6">
-          <VoiceOrb
-            listening={listening}
-            speaking={speaking}
-            thinking={thinking}
-            paused={paused}
-            onClick={toggleListening}
-          />
-        </div>
-      ) : (
-        <Composer disabled={busy} onSend={sendText} />
-      )}
+        {mode === "voice" ? (
+          <div className="border-t border-white/10 bg-white/[0.02] py-8">
+            <VoiceOrb
+              listening={listening}
+              speaking={speaking}
+              thinking={thinking}
+              paused={paused}
+              onClick={toggleListening}
+            />
+          </div>
+        ) : (
+          <Composer disabled={busy} onSend={sendText} />
+        )}
+      </div>
     </div>
   );
 }

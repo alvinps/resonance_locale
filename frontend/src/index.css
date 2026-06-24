@@ -8,5 +8,87 @@ body,
 
 body {
   margin: 0;
-  background: #0b1020;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  color: #e2e8f0;
+  /* layered radial glows over a near-black base for depth */
+  background:
+    radial-gradient(60rem 60rem at 80% -10%, rgba(99, 102, 241, 0.18), transparent 60%),
+    radial-gradient(50rem 50rem at -10% 110%, rgba(168, 85, 247, 0.16), transparent 60%),
+    #070912;
+  background-attachment: fixed;
+}
+
+/* Custom scrollbar */
+*::-webkit-scrollbar {
+  width: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+/* Native select chevron sits oddly on dark bg; we draw our own in markup */
+select {
+  appearance: none;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-msg-in {
+  animation: msg-in 0.28s ease-out both;
+}
+
+/* Voice orb: slow breathing + halo pulse */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes halo {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.animate-breathe {
+  animation: breathe 3.4s ease-in-out infinite;
+}
+.animate-halo {
+  animation: halo 2.4s ease-out infinite;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+.animate-blink {
+  animation: blink 1s step-start infinite;
 }
