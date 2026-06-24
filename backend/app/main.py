@@ -14,6 +14,7 @@ from app.config import settings
 from app.llm import LLMClient
 from app.stt_api import router as stt_router
 from app.tts_api import router as tts_router
+from app.ws_voice import router as voice_router
 
 app = FastAPI(title="Resonance", version="0.1.0")
 
@@ -27,6 +28,7 @@ app.add_middleware(
 app.include_router(chat_router)
 app.include_router(tts_router)
 app.include_router(stt_router)
+app.include_router(voice_router)
 
 
 def _stt_loaded() -> bool:
