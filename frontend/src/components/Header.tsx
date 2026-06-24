@@ -5,22 +5,49 @@ export function Header({
   onModeChange,
   speak,
   onSpeakChange,
+  models,
+  model,
+  onModelChange,
   status,
+  online,
 }: {
   mode: Mode;
   onModeChange: (m: Mode) => void;
   speak: boolean;
   onSpeakChange: (v: boolean) => void;
+  models: string[];
+  model: string;
+  onModelChange: (m: string) => void;
   status: string;
+  online: boolean;
 }) {
   return (
-    <header className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-semibold text-slate-100">🎙️ Resonance</h1>
-        <span className="text-xs text-slate-500">{status}</span>
+        <span className="flex items-center gap-1.5 text-xs text-slate-500">
+          <span
+            className={`h-2 w-2 rounded-full ${online ? "bg-emerald-500" : "bg-rose-500"}`}
+          />
+          {status}
+        </span>
       </div>
 
       <div className="flex items-center gap-4">
+        <select
+          value={model}
+          onChange={(e) => onModelChange(e.target.value)}
+          className="rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500"
+          title="LLM model"
+        >
+          {models.length === 0 && <option value={model}>{model}</option>}
+          {models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+
         {mode === "text" && (
           <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-400">
             <input

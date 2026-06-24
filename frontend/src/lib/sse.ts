@@ -12,6 +12,7 @@ interface ChatCallbacks {
  */
 export function streamChat(
   history: Message[],
+  model: string | null,
   { onToken, onDone, onError }: ChatCallbacks,
 ): () => void {
   const controller = new AbortController();
@@ -24,6 +25,7 @@ export function streamChat(
         signal: controller.signal,
         body: JSON.stringify({
           messages: history.map((m) => ({ role: m.role, content: m.text })),
+          model: model || undefined,
         }),
       });
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);

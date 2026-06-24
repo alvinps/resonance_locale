@@ -6,6 +6,10 @@ land in subsequent milestones.
 """
 from __future__ import annotations
 
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -16,7 +20,29 @@ from app.stt_api import router as stt_router
 from app.tts_api import router as tts_router
 from app.ws_voice import router as voice_router
 
-app = FastAPI(title="Resonance", version="0.1.0")
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
+log = logging.getLogger("resonance")
+
+
+async def _warm_llm() -> None:
+    """Load the model into memory in the background so the first real turn
+    doesn't pay the cold-start cost (notably large for gemma4)."""
+    try:
+        async for _ in LLMClient().stream([{"role": "user", "content": "hi"}]):
+            break  # first token means the model is resident
+        log.info("LLM warm-up complete (%s)", settings.llm_model)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("LLM warm-up skipped: %s", exc)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    task = asyncio.create_task(_warm_llm())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="Resonance", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -60,6 +86,6 @@ async def health() -> dict:
 @app.get("/api/models")
 async def models() -> dict:
     try:
-        return {"models": await LLMClient().list_models()}
+        return {"models": await LLMClient().list_models(), "default": settings.llm_model}
     except Exception as exc:
-        return {"models": [], "error": str(exc)}
+        return {"models": [], "default": settings.llm_model, "error": str(exc)}

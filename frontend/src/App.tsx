@@ -17,7 +17,10 @@ export default function App() {
   const [speaking, setSpeaking] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [status, setStatus] = useState("text mode");
+  const [status, setStatus] = useState("connecting…");
+  const [online, setOnline] = useState(false);
+  const [models, setModels] = useState<string[]>([]);
+  const [model, setModel] = useState("");
 
   const voiceRef = useRef<VoiceClient | null>(null);
   const playerRef = useRef<AudioPlayer | null>(null);
@@ -38,6 +41,29 @@ export default function App() {
       prev.map((m) => (m.id === id ? { ...m, streaming: false } : m)),
     );
 
+  // ---------------- startup: models + health ----------------
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch("/api/models");
+        const data = await res.json();
+        setModels(data.models ?? []);
+        setModel((prev) => prev || data.default || data.models?.[0] || "");
+        const ok = !data.error;
+        setOnline(ok);
+        setStatus(ok ? "text mode" : "LLM unreachable — is Ollama running?");
+      } catch {
+        setOnline(false);
+        setStatus("backend unreachable");
+      }
+    })();
+  }, []);
+
+  const changeModel = (m: string) => {
+    setModel(m);
+    voiceRef.current?.setModel(m);
+  };
+
   // ---------------- text mode ----------------
   const sendText = (text: string) => {
     addMessage("user", text);
@@ -49,7 +75,7 @@ export default function App() {
     setBusy(true);
     let full = "";
 
-    streamChat(history, {
+    streamChat(history, model, {
       onToken: (t) => {
         full += t;
         appendToMessage(assistantId, t);
@@ -103,7 +129,7 @@ export default function App() {
       },
       onListeningChange: setListening,
       onSpeakingChange: setSpeaking,
-    });
+    }, model);
 
     voiceRef.current = client;
     setPaused(false);
@@ -157,7 +183,11 @@ export default function App() {
         onModeChange={changeMode}
         speak={speak}
         onSpeakChange={setSpeak}
+        models={models}
+        model={model}
+        onModelChange={changeModel}
         status={status}
+        online={online}
       />
 
       <MessageList messages={messages} />

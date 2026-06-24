@@ -33,10 +33,18 @@ export class VoiceClient {
   private vad?: MicVAD;
   private player: AudioPlayer;
   private h: VoiceHandlers;
+  private model: string | null;
 
-  constructor(handlers: VoiceHandlers) {
+  constructor(handlers: VoiceHandlers, model: string | null = null) {
     this.h = handlers;
+    this.model = model;
     this.player = new AudioPlayer(handlers.onSpeakingChange);
+  }
+
+  /** Switch the LLM mid-session (sent to the server as a config update). */
+  setModel(model: string): void {
+    this.model = model;
+    this.send({ type: "config", model });
   }
 
   async start(): Promise<void> {
@@ -89,7 +97,13 @@ export class VoiceClient {
       const ws = new WebSocket(`${proto}://${location.host}/ws/voice`);
       ws.binaryType = "arraybuffer";
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: "config", sample_rate: SAMPLE_RATE }));
+        ws.send(
+          JSON.stringify({
+            type: "config",
+            sample_rate: SAMPLE_RATE,
+            model: this.model || undefined,
+          }),
+        );
         resolve();
       };
       ws.onerror = () => reject(new Error("voice socket failed"));

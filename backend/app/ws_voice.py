@@ -74,6 +74,8 @@ class VoiceSession:
         kind = data.get("type")
         if kind == "config":
             self.sample_rate = int(data.get("sample_rate", self.sample_rate))
+            if model := data.get("model"):
+                self.llm = LLMClient(model=model)
         elif kind == "barge_in":
             await self._cancel_current()
         elif kind == "end_utterance":
