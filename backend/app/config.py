@@ -27,6 +27,12 @@ class Settings(BaseSettings):
         "Keep replies concise and conversational, suitable for being spoken aloud."
     )
 
+    # --- STT (faster-whisper) ---
+    stt_model: str = "small.en"  # base.en for lower latency, small.en for accuracy
+    stt_device: str = "cpu"  # CTranslate2 on Apple Silicon runs on CPU (int8)
+    stt_compute_type: str = "int8"
+    stt_beam_size: int = 1  # greedy = lowest latency; raise for accuracy
+
     # --- TTS ---
     # "piper" (default) or "say" (macOS built-in fallback, zero model download).
     tts_engine: str = "piper"
